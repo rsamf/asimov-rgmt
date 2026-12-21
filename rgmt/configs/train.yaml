@@ -8,6 +8,7 @@ experiment_name: rgmt_dev
 seed: 0
 device: cuda:0
 log_dir: runs
+nebo_store: true       # false: do not keep nebo run files (smoke runs)
 motion_cache: null     # dir of a preprocessed corpus cache; if set, loaded directly
 motion_dir: null       # dir of .npz clips (built on the fly if no cache)
 motion_path: ???        # path to a GMR-retargeted .npz (supplied at run time)
@@ -24,4 +25,4 @@ resume_from: null      # checkpoint (.pt) to resume model+optimizer+iteration fr
 # a train-split pass. At 8192 envs, 600 iters ~ 11 min + ~2 min eval.
 eval: {every: 50, greedy: true, robust_every: 600, robust_envs: 256,
        robust_noise: 0.05, robust_repeats: 3,
-       split_json: null, mining: true, mining_ema: 0.5}
+       split_json: null, mining: true, mining_ema: 0.5, mining_boost: 3.0}

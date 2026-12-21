@@ -1,0 +1,22 @@
+# @package _global_
+#
+# A 12-iteration pipeline smoke run at 256 envs. Add it after a recipe:
+#
+#   uv run python -m rgmt.train +experiment=medium_v2 +run=smoke motion_cache=<cache>
+#
+# It shrinks the run and nothing else: the plant, network and rewards stay the
+# recipe's. Checkpoints go to <log_dir>/smoke, never into a real run's folder.
+
+experiment_name: smoke
+nebo_store: false   # do not keep nebo run files for smoke runs
+
+env:
+  num_envs: 256
+
+algo:
+  iterations: 12
+
+eval:
+  every: 6
+  robust_every: 12
+  robust_repeats: 1

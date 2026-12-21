@@ -152,6 +152,46 @@ def compose_rsi_weights(corpus_names, split, fail_ema, mining_boost) -> dict:
     return w
 
 
+def resolve_gains(cfg) -> None:
+    """Pin a named PD gain profile (``env.gains``) as per-joint numbers.
+
+    ``env.gains: null`` (or absent) leaves ``env.kp`` / ``env.kd`` as given.
+    Otherwise the profile is resolved here, so the env and every checkpoint
+    carry the gains as NUMBERS: a profile such as ``caps:<e_sat>`` is derived
+    from the vendored URDF's torque caps, which changed between plant v1 and v2.
+    """
+    name = cfg.env.get("gains", None)
+    if name is None:
+        return
+    from rgmt.env.gains import gains_profile
+    kp, kd = gains_profile(str(name))
+    with open_dict(cfg):
+        cfg.env.kp = [float(v) for v in kp]
+        cfg.env.kd = [float(v) for v in kd]
+
+
+def resolve_repo_path(path):
+    """Let config paths be written relative to the repo root.
+
+    A relative path that does not exist from the working directory is looked
+    up under the repo root, so a recipe's ``eval.split_json`` works wherever
+    training is launched from. Anything else is returned unchanged.
+    """
+    if not path:
+        return path
+    candidate = Path(path)
+    if candidate.is_absolute() or candidate.exists():
+        return path
+    in_repo = Path(__file__).resolve().parent.parent / candidate
+    return str(in_repo) if in_repo.exists() else path
+
+
+def apply_nebo_store(cfg) -> None:
+    """``nebo_store: false`` keeps nebo from writing run files (smoke runs)."""
+    if not cfg.get("nebo_store", True):
+        os.environ.setdefault("NEBO_NO_STORE", "1")
+
+
 def run_training(cfg) -> dict:
     """Run the PPO training loop and return final stats dict.
 
@@ -176,6 +216,7 @@ def run_training(cfg) -> dict:
     Returns:
         dict with at minimum ``avg_return`` plus PPO update stats.
     """
+    apply_nebo_store(cfg)
     device = cfg.device
     wp.set_device(device)
     torch.manual_seed(cfg.seed)
@@ -188,6 +229,7 @@ def run_training(cfg) -> dict:
     noise = _build_noise_dict(cfg.env.noise)
     reward_dict = OmegaConf.to_container(cfg.reward, resolve=True) if cfg.reward else {}
 
+    resolve_gains(cfg)
     # Pin the torque caps as NUMBERS in the config (and therefore in every
     # checkpoint): "urdf" resolves against whatever URDF is vendored at eval
     # time, which changed between plant v1 and v2.
@@ -251,7 +293,7 @@ def run_training(cfg) -> dict:
     # whipsaw the curriculum). Test clips are excluded from RSI from iteration
     # 0. This supersedes env.sampling_weights_json when both are set.
     from rgmt.eval_gated import build_eval_env, run_gated_eval, load_split, split_clip_ids
-    split_path = OmegaConf.select(cfg, "eval.split_json", default=None)
+    split_path = resolve_repo_path(OmegaConf.select(cfg, "eval.split_json", default=None))
     robust_every = int(OmegaConf.select(cfg, "eval.robust_every", default=0) or 0)
     mining_on = bool(OmegaConf.select(cfg, "eval.mining", default=True))
     mining_ema = float(OmegaConf.select(cfg, "eval.mining_ema", default=0.5))

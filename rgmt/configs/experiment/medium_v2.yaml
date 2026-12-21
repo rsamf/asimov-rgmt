@@ -1,0 +1,23 @@
+# @package _global_
+#
+# The medium recipe on plant v2 (the current asimov-1 description: welded neck,
+# new feet, torque caps 2.4 to 3.6x lower), trained on the tune_v9 corpus.
+# Everything not listed here is inherited from `medium`.
+#
+#   uv run python -m rgmt.train +experiment=medium_v2 motion_cache=<tune_v9 cache>
+#   uv run python -m rgmt.train +experiment=medium_v2 +run=smoke motion_cache=<tune_v9 cache>
+
+defaults:
+  - medium
+  - _self_
+
+experiment_name: rgmt_medium_v2
+
+env:
+  gains: "caps:0.15"         # kp = torque cap / 0.15 rad, from the PD sweep (docs/results.md)
+  body_frame_ang_vel: true   # omega in the pelvis frame, like the command window and a real IMU
+  dr:
+    effort_scale_range: [0.9, 1.2]   # torque-cap DR, from the PD sweep
+
+eval:
+  split_json: rgmt/data/splits/medium_v9.json

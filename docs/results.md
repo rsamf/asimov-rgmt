@@ -21,7 +21,7 @@ The released checkpoint was trained on the easy and medium training clips only (
 - Per-joint torque caps taken from the URDF datasheet values. Earlier policies trained with uncapped actuators, which a real robot cannot deliver.
 - Domain randomization over foot friction (uniform on [0.4, 1.0]), whole-robot mass scale ([0.9, 1.1]), PD-gain scale ([0.9, 1.1]), and torque-limit scale ([0.8, 1.2]). Draws are episode-consistent and resampled at iteration boundaries.
 - A privileged critic that sees the sampled dynamics parameters, while the actor must infer them from its 10-step proprioception history. This exercises the RGMT architecture's system-identification premise directly.
-- An exact reproduction recipe is provided in `scripts/train_medium.py` (34,000 iterations at 8,192 environments).
+- An exact reproduction recipe is provided as the Hydra experiment config `rgmt/configs/experiment/medium.yaml` (34,000 iterations at 8,192 environments).
 
 Results on the frozen 180-clip test set:
 
@@ -63,7 +63,7 @@ The campaign's main lessons, roughly in order of impact:
 
 ```bash
 # Build the corpus with asimov-gmr, preprocess it, then:
-uv run python scripts/train_medium.py --cache cache/
+uv run python -m rgmt.train +experiment=medium motion_cache=cache/
 
 # Evaluate any checkpoint on the held-out test set:
 uv run python scripts/eval_success_gated.py runs/rgmt_medium/best_test.pt \

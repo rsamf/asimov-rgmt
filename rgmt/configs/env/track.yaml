@@ -3,7 +3,14 @@ control_decimation: 1
 dt: 0.0166666667         # 1/60; training scripts pass 1.0/60.0
 kp: 100.0
 kd: 5.0
+gains: null              # PD gain profile: null = use kp/kd above | leg_weighted |
+                         # caps_v2 | caps:<e_sat> (rgmt/env/gains.py). A profile is
+                         # resolved to per-joint kp/kd numbers at startup and stored
+                         # that way in every checkpoint. PLANT-DEFINING.
 action_scale: 0.5
+action_filter_alpha: 1.0 # low-pass on the residual action (1.0 = off). PLANT-DEFINING.
+body_frame_ang_vel: false  # observe pelvis angular velocity in the body frame, like a
+                         # real IMU (plant v1 checkpoints used the world frame).
 foot_friction: 0.75      # DEPRECATED knob: sets only the GROUND-PLANE mu, which is
                          # a no-op for foot-ground contact. The MJCF foot spheres
                          # carry priority=1, friction=0.6, and mujoco-warp uses the

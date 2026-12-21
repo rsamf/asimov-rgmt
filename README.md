@@ -66,14 +66,16 @@ uv run python -m rgmt.preprocess motion_dir=motions/ cache_dir=cache/
 uv run python -m rgmt.train motion_cache=cache/
 
 # 3. Or reproduce the released policy exactly (full recipe, 34,000 iterations):
-uv run python scripts/train_medium.py --cache cache/
+uv run python -m rgmt.train +experiment=medium motion_cache=cache/
 ```
+
+Recipes are Hydra experiment configs in `rgmt/configs/experiment/`: `medium` is the released recipe and `medium_v2` is the same recipe on the current robot description. Add `+run=smoke` after a recipe for a 12-iteration pipeline check, and change any value with an ordinary override such as `algo.lr=1e-4`.
 
 `rgmt.train` can also build a corpus on the fly from `motion_dir=` (a directory of `.npz` clips) or a single `motion_path=` clip; the precedence is `motion_cache > motion_dir > motion_path`. The offline cache is strongly preferred because it precomputes the expensive per-clip upsampling and forward-kinematics keypoints once. `resume_from=<ckpt.pt>` resumes a run (model, optimizer, and iteration counter).
 
 ### Mirror augmentation
 
-`mirror_augment=true` (or `scripts/train_medium.py --mirror`) is a left-right flip for motion data. At corpus load time every clip gets a mirrored twin named `<name>__mirror`: root position and velocity negate y, the root orientation and angular velocity are reflected across the sagittal plane, and joint angles are swapped left for right and negated (the Asimov's right-side hinge axes are the mirror images of the left, so the sign is uniform; `tests/test_mirror.py` derives it from the asset). Frame-uniform sampling over the doubled corpus then mirrors each episode with probability one half. The held-out test split stays originals-only, so evaluation numbers remain comparable; mirrored train clips join the sampling universe and the mining pass. The flag is recorded in the checkpoint and a resume must keep it. The released checkpoint did not use it. To eyeball a mirrored clip: `uv run python -m rgmt.view --mode replay --cache cache/ --mirror --clip "<name>__mirror"`.
+`mirror_augment=true` is a left-right flip for motion data. At corpus load time every clip gets a mirrored twin named `<name>__mirror`: root position and velocity negate y, the root orientation and angular velocity are reflected across the sagittal plane, and joint angles are swapped left for right and negated (the Asimov's right-side hinge axes are the mirror images of the left, so the sign is uniform; `tests/test_mirror.py` derives it from the asset). Frame-uniform sampling over the doubled corpus then mirrors each episode with probability one half. The held-out test split stays originals-only, so evaluation numbers remain comparable; mirrored train clips join the sampling universe and the mining pass. The flag is recorded in the checkpoint and a resume must keep it. The released checkpoint did not use it. To eyeball a mirrored clip: `uv run python -m rgmt.view --mode replay --cache cache/ --mirror --clip "<name>__mirror"`.
 
 To obtain training data, follow the [asimov-gmr](https://github.com/rsamf/asimov-gmr) pipeline. It turns your own AMASS copy into the exact reference release this repository trains on, including difficulty labels and the train/test split. AMASS itself carries a non-commercial research license and cannot be redistributed, which is why no motion data ships with either repository.
 

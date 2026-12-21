@@ -9,6 +9,8 @@ mb_size: 16384
 clip: 0.2
 value_coef: 1.0
 entropy_coef: 0.001   # lowered from 0.005 (entropy runaway); log_std also clamped
+entropy_final: null   # anneal entropy_coef to this value at the end of the run (null = constant)
+entropy_anneal_frac: 0.3  # the anneal runs over this last fraction of the iterations
 max_grad_norm: 1.0
 dual_clip: 3.0
 target_kl: 0.02

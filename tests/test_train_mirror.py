@@ -82,7 +82,9 @@ def test_view_load_corpus_mirror_flag(tmp_path):
     assert _load_corpus(ns, torch.device(DEV)).clip_names == ["clip0"]
 
 
-def test_train_medium_recipe_passes_mirror_flag():
-    from scripts.train_medium import build_cfg
-    assert build_cfg("cache", "runs", True, DEV, 0).mirror_augment is False
-    assert build_cfg("cache", "runs", True, DEV, 0, mirror=True).mirror_augment is True
+def test_medium_recipe_mirror_is_off_unless_overridden():
+    from hydra import compose, initialize
+    with initialize(version_base=None, config_path="../rgmt/configs"):
+        assert compose(config_name="train", overrides=["+experiment=medium"]).mirror_augment is False
+        on = compose(config_name="train", overrides=["+experiment=medium", "mirror_augment=true"])
+        assert on.mirror_augment is True
